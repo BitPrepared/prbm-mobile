@@ -8,6 +8,8 @@ import android.text.util.Linkify
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -33,6 +35,23 @@ class MainActivity : AppCompatActivity() {
 
     binding = ActivityMainBinding.inflate(layoutInflater)
     setContentView(binding.root)
+    val root = binding.root
+    val initialPaddingLeft = root.paddingLeft
+    val initialPaddingTop = root.paddingTop
+    val initialPaddingRight = root.paddingRight
+    val initialPaddingBottom = root.paddingBottom
+    ViewCompat.setOnApplyWindowInsetsListener(root) { view, windowInsets ->
+      val systemBars = windowInsets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+      )
+      view.setPadding(
+        initialPaddingLeft + systemBars.left,
+        initialPaddingTop + systemBars.top,
+        initialPaddingRight + systemBars.right,
+        initialPaddingBottom + systemBars.bottom
+      )
+      windowInsets
+    }
 
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
