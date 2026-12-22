@@ -12,8 +12,8 @@ android {
         applicationId = "it.bitprepared.prbm.mobile"
         minSdk = 19
         targetSdk = 37
-        versionCode = 31
-        versionName = "v1.2.0"
+        versionCode = 32
+        versionName = "v1.2.1"
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
     }
