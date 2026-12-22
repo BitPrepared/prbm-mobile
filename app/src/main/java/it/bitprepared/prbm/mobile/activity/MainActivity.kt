@@ -2,6 +2,7 @@ package it.bitprepared.prbm.mobile.activity
 
 import android.Manifest
 import android.content.Intent
+import android.content.ClipData
 import android.net.Uri
 import android.os.Bundle
 import android.text.util.Linkify
@@ -11,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -149,6 +151,9 @@ class MainActivity : AppCompatActivity() {
         throw RuntimeException("Crashlytics test crash triggered from the About screen")
       }
     }
+    dialogBinding.shareDebugLog.setOnClickListener {
+      shareDebugLog()
+    }
     Linkify.addLinks(dialogBinding.text, Linkify.WEB_URLS)
     Linkify.addLinks(dialogBinding.webtext, Linkify.WEB_URLS)
     dialogBinding.version.text = getString(R.string.version, BuildConfig.VERSION_NAME)
@@ -159,6 +164,25 @@ class MainActivity : AppCompatActivity() {
       .setNeutralButton(R.string.rate) { _, _ -> rateOnPlayStore() }
       .create()
       .show()
+  }
+
+  private fun shareDebugLog() {
+    AttachmentDiagnostics.record(this, "diagnostics_share_requested", emptyList())
+    AttachmentDiagnostics.uploadToCrashlytics(this)
+    val logFile = AttachmentDiagnostics.logFile(this)
+    val logUri = FileProvider.getUriForFile(
+      this,
+      "${BuildConfig.APPLICATION_ID}.provider",
+      logFile
+    )
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_debug_log_title))
+      putExtra(Intent.EXTRA_STREAM, logUri)
+      clipData = ClipData.newUri(contentResolver, getString(R.string.share_debug_log_title), logUri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    startActivity(Intent.createChooser(shareIntent, getString(R.string.share_debug_log)))
   }
 
   private fun sendContactEmail() {

@@ -32,10 +32,21 @@
         android:layout_height="wrap_content"
         android:drawablePadding="@dimen/grid_sing" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/share_debug_log"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/share_debug_log" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/share_debug_log_description" />
+
     <TextView
         android:id="@+id/webtext"
         android:layout_width="wrap_content"
-        android:layout_height="fill_parent"
+        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/grid_sing"
         android:text="@string/about_text" />
 

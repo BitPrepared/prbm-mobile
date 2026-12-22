@@ -127,6 +127,7 @@ object UserData {
                 writeText(gson.toJson(it))
             }
         }
+        AttachmentDiagnostics.record(context, "prbm_serialized", allAttachmentUris())
     }
 
     /**
@@ -136,6 +137,7 @@ object UserData {
         val prbmDirectory = getPrbmDirectory(context)
         if (prbmDirectory.isDirectory && prbmDirectory.list().isNullOrEmpty()) {
             // Nothing to restore
+            AttachmentDiagnostics.record(context, "prbm_restored", emptyList())
             return
         }
         _prbmList.clear()
@@ -144,6 +146,14 @@ object UserData {
                 val prbm = gson.fromJson(file.readText(), Prbm::class.java)
                 _prbmList.add(prbm)
             }
+        }
+        AttachmentDiagnostics.record(context, "prbm_restored", allAttachmentUris())
+    }
+
+    private fun allAttachmentUris(): List<String> = _prbmList.flatMap { prbm ->
+        prbm.units.flatMap { unit ->
+            (unit.farLeft + unit.nearLeft + unit.nearRight + unit.farRight)
+                .flatMap { entity -> entity.pictureUri }
         }
     }
 }

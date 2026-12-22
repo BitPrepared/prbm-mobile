@@ -3,6 +3,8 @@ package it.bitprepared.prbm.mobile.activity
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.graphics.drawable.Drawable
+import android.content.Intent
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -25,7 +27,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.request.target.Target
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.timepicker.MaterialTimePicker
@@ -60,6 +66,7 @@ class EntityActivity : AppCompatActivity() {
 
     binding = ActivityEntityBinding.inflate(layoutInflater)
     setContentView(binding.root)
+    AttachmentDiagnostics.record(this, "entity_open", viewModel.modelState.value.imageUris)
 
     val initialScrollPaddingBottom = binding.entityScroll.paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(binding.entityScroll) { view, windowInsets ->
@@ -146,6 +153,29 @@ class EntityActivity : AppCompatActivity() {
               }
               cardView.addView(imageView)
               Glide.with(this@EntityActivity).load(image)
+                .listener(object : RequestListener<Drawable> {
+                  override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    target: Target<Drawable>,
+                    isFirstResource: Boolean
+                  ): Boolean {
+                    AttachmentDiagnostics.recordGlideFailure(
+                      this@EntityActivity,
+                      image,
+                      e?.javaClass?.name ?: "unknown"
+                    )
+                    return false
+                  }
+
+                  override fun onResourceReady(
+                    resource: Drawable,
+                    model: Any,
+                    target: Target<Drawable>?,
+                    dataSource: DataSource,
+                    isFirstResource: Boolean
+                  ): Boolean = false
+                })
                 .apply(RequestOptions().override(80, 80).centerCrop()).into(imageView)
                 binding.linGallery.addView(cardView)
               }
@@ -183,6 +213,7 @@ class EntityActivity : AppCompatActivity() {
       confirmExit()
     }
     binding.btnSaveEntity.setOnClickListener {
+      AttachmentDiagnostics.record(this, "entity_save_requested", viewModel.modelState.value.imageUris)
       viewModel.saveEntity()
     }
     binding.cardCamera.setOnClickListener {
@@ -194,9 +225,16 @@ class EntityActivity : AppCompatActivity() {
 
     pickMedia = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
       if (uri != null) {
-        contentResolver.takePersistableUriPermission(
-          uri,
-          android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val persisted = runCatching {
+          contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+          )
+        }.isSuccess
+        AttachmentDiagnostics.record(
+          this@EntityActivity,
+          if (persisted) "gallery_permission_persisted" else "gallery_permission_failed",
+          listOf(uri.toString())
         )
         viewModel.addImage(uri.toString(), getFilenameFromUri(uri))
       }
@@ -204,9 +242,14 @@ class EntityActivity : AppCompatActivity() {
     takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { result ->
       if (result) {
         latestUri?.let { latestUri ->
+          AttachmentDiagnostics.record(this@EntityActivity, "camera_capture_succeeded", listOf(latestUri.toString()))
           viewModel.addImage(latestUri.toString(), getFilenameFromUri(latestUri))
         } ?: run {
           Snackbar.make(binding.root, R.string.photo_error, Snackbar.LENGTH_SHORT).show()
+        }
+      } else {
+        latestUri?.let {
+          AttachmentDiagnostics.record(this@EntityActivity, "camera_capture_cancelled", listOf(it.toString()))
         }
       }
     }
