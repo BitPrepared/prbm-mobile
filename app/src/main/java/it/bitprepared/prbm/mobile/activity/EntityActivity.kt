@@ -1,7 +1,5 @@
 package it.bitprepared.prbm.mobile.activity
 
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -157,11 +155,11 @@ class EntityActivity : AppCompatActivity() {
       selectFromGallery()
     }
 
-    pickMedia = registerForActivityResult(PickPersistableVisualMedia()) { uri ->
+    pickMedia = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
       if (uri != null) {
         contentResolver.takePersistableUriPermission(
           uri,
-          Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+          android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
         )
         viewModel.addImage(uri.toString(), getFilenameFromUri(uri))
       }
@@ -173,15 +171,6 @@ class EntityActivity : AppCompatActivity() {
         } ?: run {
           Snackbar.make(binding.root, R.string.photo_error, Snackbar.LENGTH_SHORT).show()
         }
-      }
-    }
-  }
-
-  inner class PickPersistableVisualMedia: ActivityResultContracts.PickVisualMedia() {
-    override fun createIntent(context: Context, input: PickVisualMediaRequest): Intent {
-      return super.createIntent(context, input).apply {
-        addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
     }
   }

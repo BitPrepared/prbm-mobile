@@ -85,15 +85,13 @@ class MainActivity : AppCompatActivity() {
       arrayOf(
         Manifest.permission.CAMERA,
         Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.READ_MEDIA_IMAGES
+        Manifest.permission.ACCESS_FINE_LOCATION
       )
     } else {
       arrayOf(
         Manifest.permission.CAMERA,
         Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.READ_EXTERNAL_STORAGE
+        Manifest.permission.ACCESS_FINE_LOCATION
       )
     }
 
