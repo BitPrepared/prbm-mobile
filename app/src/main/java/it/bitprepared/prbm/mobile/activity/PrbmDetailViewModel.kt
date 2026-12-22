@@ -158,7 +158,9 @@ class PrbmDetailViewModel : ViewModel() {
 
   fun updateGpsCoordinatesForUnit(context: Context, unit: PrbmUnit) = viewModelScope.launch {
     val index = requireNotNull(UserData.prbm).units.indexOf(unit)
-    if (_modelState.value.gpsStatus == GpsStatus.FIXED || UserData.prbm?.coordinates?.isNotEmpty() == true) {
+    if (_modelState.value.gpsStatus == GpsStatus.PAIRING) {
+      _modelState.emit(_modelState.value.copy(errorMessage = R.string.gps_pairing_wait))
+    } else if (_modelState.value.gpsStatus == GpsStatus.FIXED || UserData.prbm?.coordinates?.isNotEmpty() == true) {
       val lastCoordinates = UserData.prbm!!.coordinates.last()
       unit.setCoordinatesFrom(lastCoordinates)
       UserData.savePrbm(context, _modelState.value.prbm)

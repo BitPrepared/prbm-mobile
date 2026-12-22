@@ -134,6 +134,7 @@
     <string name="update_coordinates">Aggiorna le coordinate</string>
     <string name="remove_coordinates">Rimuovi le coordinate</string>
     <string name="gps_pairing">Acquisizione GPS in corso…</string>
+    <string name="gps_pairing_wait">Il GPS si sta collegando. Esci all’aperto e attendi il completamento dell’acquisizione.</string>
     <string name="gps_paired">Acquisizione GPS riuscita</string>
     <string name="gps_disabled">Localizzazione GPS disattivata</string>
     <string name="version">Versione: %1$s</string>

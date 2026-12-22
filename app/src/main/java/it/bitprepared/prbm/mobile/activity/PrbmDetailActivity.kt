@@ -7,6 +7,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.view.LayoutInflater
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
@@ -37,6 +39,7 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
 
   private lateinit var binding: ActivityDetailPrbmBinding
   private lateinit var adtPrbmUnit: PrbmUnitAdapter
+  private var gpsPairingAnimator: ObjectAnimator? = null
 
   private val viewModel: PrbmDetailViewModel by viewModels()
 
@@ -80,14 +83,17 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
           }
           when (state.gpsStatus) {
             GpsStatus.DISABLED -> {
+              stopGpsPairingAnimation()
               binding.prbmAppBar.menu.findItem(R.id.gps).setIcon(R.drawable.ic_gps_off)
               disableLocationManager()
             }
             GpsStatus.PAIRING -> {
               binding.prbmAppBar.menu.findItem(R.id.gps).setIcon(R.drawable.ic_gps_not_fixed)
+              startGpsPairingAnimation()
               enableLocationEnable()
             }
             GpsStatus.FIXED -> {
+              stopGpsPairingAnimation()
               binding.prbmAppBar.menu.findItem(R.id.gps).setIcon(R.drawable.ic_gps_fixed)
             }
           }
@@ -138,6 +144,27 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
     super.onResume()
     adtPrbmUnit.notifyDataSetChanged()
     viewModel.onResume(this)
+  }
+
+  override fun onStop() {
+    stopGpsPairingAnimation()
+    super.onStop()
+  }
+
+  private fun startGpsPairingAnimation() {
+    if (gpsPairingAnimator?.isRunning == true) return
+    val icon = binding.prbmAppBar.menu.findItem(R.id.gps).icon ?: return
+    gpsPairingAnimator = ObjectAnimator.ofInt(icon, "alpha", 255, 70, 255).apply {
+      duration = 900
+      repeatCount = ValueAnimator.INFINITE
+      start()
+    }
+  }
+
+  private fun stopGpsPairingAnimation() {
+    gpsPairingAnimator?.cancel()
+    gpsPairingAnimator = null
+    binding.prbmAppBar.menu.findItem(R.id.gps)?.icon?.alpha = 255
   }
 
   private fun showErrorSnackbar(@StringRes errorMessage: Int) {
