@@ -123,6 +123,13 @@ class MainActivity : AppCompatActivity() {
 
   private fun showAboutDialog() {
     val dialogBinding = AboutDialogBinding.inflate(layoutInflater)
+    var logoTapCount = 0
+    dialogBinding.logo.setOnClickListener {
+      logoTapCount++
+      if (logoTapCount == 10) {
+        throw RuntimeException("Crashlytics test crash triggered from the About screen")
+      }
+    }
     Linkify.addLinks(dialogBinding.text, Linkify.WEB_URLS)
     Linkify.addLinks(dialogBinding.webtext, Linkify.WEB_URLS)
     dialogBinding.version.text = getString(R.string.version, BuildConfig.VERSION_NAME)
