@@ -40,6 +40,7 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
   private lateinit var binding: ActivityDetailPrbmBinding
   private lateinit var adtPrbmUnit: PrbmUnitAdapter
   private var gpsPairingAnimator: ObjectAnimator? = null
+  private var gpsMenuItemView: android.view.View? = null
 
   private val viewModel: PrbmDetailViewModel by viewModels()
 
@@ -153,8 +154,9 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
 
   private fun startGpsPairingAnimation() {
     if (gpsPairingAnimator?.isRunning == true) return
-    val icon = binding.prbmAppBar.menu.findItem(R.id.gps).icon ?: return
-    gpsPairingAnimator = ObjectAnimator.ofInt(icon, "alpha", 255, 70, 255).apply {
+    val menuItemView = binding.prbmAppBar.findViewById<android.view.View>(R.id.gps) ?: return
+    gpsMenuItemView = menuItemView
+    gpsPairingAnimator = ObjectAnimator.ofFloat(menuItemView, "alpha", 1f, 0.25f, 1f).apply {
       duration = 900
       repeatCount = ValueAnimator.INFINITE
       start()
@@ -164,7 +166,8 @@ class PrbmDetailActivity : AppCompatActivity(), PrbmUnitAdapter.OnPrbmUnitListen
   private fun stopGpsPairingAnimation() {
     gpsPairingAnimator?.cancel()
     gpsPairingAnimator = null
-    binding.prbmAppBar.menu.findItem(R.id.gps)?.icon?.alpha = 255
+    gpsMenuItemView?.alpha = 1f
+    gpsMenuItemView = null
   }
 
   private fun showErrorSnackbar(@StringRes errorMessage: Int) {

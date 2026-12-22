@@ -46,7 +46,8 @@
             android:label="@string/list_of_prbms" />
         <activity
             android:name=".activity.EntityActivity"
-            android:label="@string/entity_details" />
+            android:label="@string/entity_details"
+            android:windowSoftInputMode="adjustNothing" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

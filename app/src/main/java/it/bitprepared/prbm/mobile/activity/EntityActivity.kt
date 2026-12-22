@@ -22,6 +22,8 @@ import androidx.core.view.get
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -47,6 +49,9 @@ class EntityActivity : AppCompatActivity() {
   private val viewModel: EntityViewModel by viewModels()
 
   private var latestUri: Uri? = null
+  private var renderedImageUris: List<String>? = null
+  private var keyboardInsetBottom = 0
+  private var pendingKeyboardScroll: Runnable? = null
   private lateinit var pickMedia: ActivityResultLauncher<PickVisualMediaRequest>
   private lateinit var takePicture: ActivityResultLauncher<Uri>
 
@@ -56,17 +61,46 @@ class EntityActivity : AppCompatActivity() {
     binding = ActivityEntityBinding.inflate(layoutInflater)
     setContentView(binding.root)
 
+    val initialScrollPaddingBottom = binding.entityScroll.paddingBottom
+    ViewCompat.setOnApplyWindowInsetsListener(binding.entityScroll) { view, windowInsets ->
+      val keyboardInsetBottom = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      this.keyboardInsetBottom = keyboardInsetBottom
+      view.setPadding(
+        view.paddingLeft,
+        view.paddingTop,
+        view.paddingRight,
+        initialScrollPaddingBottom + keyboardInsetBottom
+      )
+      pendingKeyboardScroll?.let(view::removeCallbacks)
+      if (keyboardInsetBottom > 0) {
+        val scrollWhenKeyboardSettles = Runnable { scrollFocusedInputAboveKeyboard() }
+        pendingKeyboardScroll = scrollWhenKeyboardSettles
+        view.postDelayed(scrollWhenKeyboardSettles, 120)
+      } else {
+        pendingKeyboardScroll = null
+      }
+      windowInsets
+    }
+    ViewCompat.requestApplyInsets(binding.entityScroll)
+
+    trackInputForKeyboardScroll(binding.edtTitle)
+    trackInputForKeyboardScroll(binding.edtDescription)
+
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
         viewModel.modelState.collect { state ->
           if (state.saveReady) {
             finish()
           } else {
-            binding.topAppBar.title = state.typeDescription
-            binding.editTime.text = state.time
-            binding.edtTitle.setTextIfDifferent(state.title)
-            binding.edtDescription.setTextIfDifferent(state.description)
-            renderFields(state.fields, state.fieldValues)
+            if (binding.topAppBar.title != state.typeDescription) {
+              binding.topAppBar.title = state.typeDescription
+            }
+            if (binding.editTime.text.toString() != state.time) {
+              binding.editTime.text = state.time
+            }
+            if (!binding.edtTitle.hasFocus()) binding.edtTitle.setTextIfDifferent(state.title)
+            if (!binding.edtDescription.hasFocus()) binding.edtDescription.setTextIfDifferent(state.description)
+            renderFields(state.fields, viewModel.currentFieldValues())
             binding.topAppBar.menu[0].isVisible = state.isEditing
             binding.topAppBar.setOnMenuItemClickListener { menuItem ->
               when (menuItem.itemId) {
@@ -77,8 +111,9 @@ class EntityActivity : AppCompatActivity() {
                 else -> false
               }
             }
-            binding.linGallery.removeAllViews()
-            state.imageUris.forEach { image ->
+            if (renderedImageUris != state.imageUris) {
+              binding.linGallery.removeAllViews()
+              state.imageUris.forEach { image ->
               val px8 = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, 8F, this@EntityActivity.getResources().displayMetrics
               ).toInt()
@@ -112,7 +147,9 @@ class EntityActivity : AppCompatActivity() {
               cardView.addView(imageView)
               Glide.with(this@EntityActivity).load(image)
                 .apply(RequestOptions().override(80, 80).centerCrop()).into(imageView)
-              binding.linGallery.addView(cardView)
+                binding.linGallery.addView(cardView)
+              }
+              renderedImageUris = state.imageUris.toList()
             }
           }
         }
@@ -192,6 +229,7 @@ class EntityActivity : AppCompatActivity() {
           InputType.TYPE_CLASS_TEXT
         }
         binding.linFree.addView(fieldBinding.root)
+        trackInputForKeyboardScroll(fieldBinding.edtFieldGeneric)
         fieldBinding.edtFieldGeneric.setText(fieldValues.getOrDefault(field.name, ""))
         fieldBinding.edtFieldGeneric.addTextChangedListener(object : TextWatcher {
           override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -201,12 +239,39 @@ class EntityActivity : AppCompatActivity() {
           }
         })
       }
-    } else {
-      fields.forEachIndexed { index, field ->
-        val editText = (binding.linFree.getChildAt(index) as TextInputLayout).editText
-        editText?.setTextIfDifferent(fieldValues.getOrDefault(field.name, ""))
+    }
+  }
+
+  private fun trackInputForKeyboardScroll(editText: android.widget.EditText) {
+    editText.setOnFocusChangeListener { view, hasFocus ->
+      if (hasFocus && keyboardInsetBottom > 0) {
+        binding.entityScroll.post { scrollFocusedInputAboveKeyboard() }
       }
     }
+  }
+
+  private fun scrollFocusedInputAboveKeyboard() {
+    if (keyboardInsetBottom <= 0) return
+    val scrollView = binding.entityScroll
+    val focusedInput = scrollView.findFocus() as? android.widget.EditText ?: return
+    var inputContainer: View = focusedInput
+    var ancestor = inputContainer.parent
+    while (ancestor is View) {
+      if (ancestor is TextInputLayout) {
+        inputContainer = ancestor
+        break
+      }
+      ancestor = ancestor.parent
+    }
+    val scrollLocation = IntArray(2)
+    val containerLocation = IntArray(2)
+    scrollView.getLocationInWindow(scrollLocation)
+    inputContainer.getLocationInWindow(containerLocation)
+    val inputContainerBottom = containerLocation[1] + inputContainer.height - scrollLocation[1]
+    val keyboardTop = scrollView.height - keyboardInsetBottom
+    val margin = (8 * resources.displayMetrics.density).toInt()
+    val scrollDistance = inputContainerBottom - keyboardTop + margin
+    if (scrollDistance > 0) scrollView.smoothScrollBy(0, scrollDistance)
   }
 
   private fun confirmExit() =

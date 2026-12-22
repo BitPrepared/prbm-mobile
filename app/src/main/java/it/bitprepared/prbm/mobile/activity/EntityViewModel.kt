@@ -12,6 +12,7 @@ class EntityViewModel : ViewModel() {
 
     private val _modelState = MutableStateFlow(getInitialState())
     val modelState: StateFlow<EntityViewModelState> = _modelState.asStateFlow()
+    private val fieldValuesDraft = _modelState.value.fieldValues.toMutableMap()
 
     private fun getInitialState(): EntityViewModelState =
         EntityViewModelState(
@@ -45,7 +46,7 @@ class EntityViewModel : ViewModel() {
             title = _modelState.value.title
             description = _modelState.value.description
             fieldValues.clear()
-            fieldValues.putAll(_modelState.value.fieldValues)
+            fieldValues.putAll(fieldValuesDraft)
             populatePictures(_modelState.value.imageUris, _modelState.value.imageFilenames)
         }
         val involvedUnit = UserData.unit
@@ -72,11 +73,11 @@ class EntityViewModel : ViewModel() {
         _modelState.emit(_modelState.value.copy(saveReady = true))
     }
 
-    fun updateFieldValue(fieldName: String, fieldValue: String) = viewModelScope.launch {
-        val newFieldValues = _modelState.value.fieldValues.toMutableMap()
-        newFieldValues[fieldName] = fieldValue
-        _modelState.emit(_modelState.value.copy(fieldValues = newFieldValues))
+    fun updateFieldValue(fieldName: String, fieldValue: String) {
+        fieldValuesDraft[fieldName] = fieldValue
     }
+
+    fun currentFieldValues(): Map<String, String> = fieldValuesDraft.toMap()
 
     fun addImage(imageUri: String, imageName: String?) = viewModelScope.launch {
         UserData.entity?.pictureUri?.add(imageUri)
