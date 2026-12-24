@@ -44,6 +44,7 @@
     <string name="share_debug_log_title">Log diagnostico PRBMM</string>
     <string name="share_debug_log_description">Condividendo il log, invii anche un report diagnostico non fatale a Crashlytics. Il log non contiene URI o nomi dei file.</string>
     <string name="rate">Valuta</string>
+    <string name="store_unavailable">Impossibile aprire il Play Store su questo dispositivo.</string>
     <string name="create_new_prbm">Nuovo PRBM</string>
     <string name="choose_place">Seleziona il luogo del percorso</string>
     <string name="insert_data_description">Inserisci i dati del nuovo percorso rettificato</string>

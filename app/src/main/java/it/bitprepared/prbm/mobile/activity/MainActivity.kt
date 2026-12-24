@@ -1,6 +1,7 @@
 package it.bitprepared.prbm.mobile.activity
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.ClipData
 import android.net.Uri
@@ -17,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import it.bitprepared.prbm.mobile.BuildConfig
 import it.bitprepared.prbm.mobile.R
 import it.bitprepared.prbm.mobile.databinding.AboutDialogBinding
@@ -193,11 +195,20 @@ class MainActivity : AppCompatActivity() {
   }
 
   private fun rateOnPlayStore() {
-    startActivity(
-      Intent(
+    val appId = BuildConfig.APPLICATION_ID
+    val marketIntent = Intent(Intent.ACTION_VIEW, "market://details?id=$appId".toUri())
+    try {
+      startActivity(marketIntent)
+    } catch (_: ActivityNotFoundException) {
+      val webIntent = Intent(
         Intent.ACTION_VIEW,
-          "market://details?id=it.bitprepared.prbm.mobile".toUri()
+        "https://play.google.com/store/apps/details?id=$appId".toUri()
       )
-    )
+      try {
+        startActivity(webIntent)
+      } catch (_: ActivityNotFoundException) {
+        Snackbar.make(binding.root, R.string.store_unavailable, Snackbar.LENGTH_SHORT).show()
+      }
+    }
   }
 }
